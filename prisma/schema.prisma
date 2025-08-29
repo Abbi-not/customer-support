@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String?
+  email     String   @unique
+  password  String
+  role      Role     @default(CUSTOMER)
+
+  // Relations
+  tickets   Ticket[]     @relation("CustomerTickets")
+  assigned  Ticket[]     @relation("AgentTickets")
+  messages  Message[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now()) // ✅ safe for old rows
+}
+
+
+model Ticket {
+  id        Int       @id @default(autoincrement())
+  title     String
+  status    String    @default("OPEN")
+
+  // Customer who created the ticket
+  customer   User     @relation("CustomerTickets", fields: [customerId], references: [id])
+  customerId Int
+
+  // Agent assigned to handle the ticket (optional)
+  agent      User?    @relation("AgentTickets", fields: [agentId], references: [id])
+  agentId    Int?
+
+  messages   Message[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+
+  ticket    Ticket   @relation(fields: [ticketId], references: [id])
+  ticketId  Int
+
+  sender    User     @relation(fields: [senderId], references: [id])
+  senderId  Int
+
+  createdAt DateTime @default(now())
+}
+
+enum Role {
+  CUSTOMER
+  AGENT
+  MANAGER
+}
